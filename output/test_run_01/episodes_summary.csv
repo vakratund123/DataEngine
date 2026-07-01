@@ -1,0 +1,9 @@
+episode_id,sim_type,stress_scenario,total_ticks,total_reward,task_success,anomaly_count,anomaly_rate_pct
+b5ceb0fb_ep0000,warehouse,normal,200,-109.4,False,197,98.5
+b5ceb0fb_ep0001,warehouse,heavy_load,200,-101.9,False,186,93.0
+b5ceb0fb_ep0002,warehouse,low_battery,200,-8.5,False,35,17.5
+b5ceb0fb_ep0003,warehouse,multi_fault_storm,200,-16.5,False,200,100.0
+b5ceb0fb_ep0004,warehouse,partial_sensor_fail,200,-8.0,False,200,100.0
+b5ceb0fb_ep0005,warehouse,adversarial_layout,200,-8.4,False,200,100.0
+b5ceb0fb_ep0006,warehouse,fragile_only,200,-103.0,False,189,94.5
+b5ceb0fb_ep0007,warehouse,mislabeled_epidemic,200,-9.6,False,200,100.0

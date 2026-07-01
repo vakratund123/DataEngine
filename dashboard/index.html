@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI7 — Physical Synthetic Data Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:        #09090f;
+    --bg2:       #0f0f1a;
+    --bg3:       #14142b;
+    --border:    rgba(120,120,255,0.15);
+    --accent1:   #7c5cfc;
+    --accent2:   #00e5ff;
+    --accent3:   #39ff14;
+    --warn:      #ff6b35;
+    --text:      #e8e8f0;
+    --muted:     #8888aa;
+    --success:   #00d68f;
+    --danger:    #ff4560;
+    --card-glow: 0 0 30px rgba(124,92,252,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Animated grid background ─────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(124,92,252,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,92,252,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── Layout ───────────────────────────────────────────── */
+  .shell { position: relative; z-index: 1; }
+
+  header {
+    padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(9,9,15,0.85);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: white;
+  }
+  .logo h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo span { color: var(--accent2); }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+  main { padding: 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* ── Cards ────────────────────────────────────────────── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: var(--card-glow);
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: rgba(124,92,252,0.3); }
+  .card-title {
+    font-size: 11px; font-weight: 600; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 20px;
+  }
+
+  /* ── Stats bar ────────────────────────────────────────── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px; margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+  }
+  .stat-value {
+    font-size: 32px; font-weight: 800; line-height: 1;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); }
+
+  /* ── Main grid ────────────────────────────────────────── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 24px; margin-bottom: 24px;
+  }
+
+  /* ── Launch form ──────────────────────────────────────── */
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  textarea, input[type=number], select {
+    width: 100%; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); padding: 10px 14px;
+    font-family: 'Inter', sans-serif; font-size: 13px;
+    transition: border-color .2s; resize: none;
+  }
+  textarea:focus, input:focus, select:focus {
+    outline: none; border-color: var(--accent1);
+  }
+  textarea { height: 90px; }
+
+  .quick-chips {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;
+  }
+  .chip {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; transition: all .2s;
+    background: var(--bg3);
+  }
+  .chip:hover { border-color: var(--accent1); color: var(--accent1); }
+
+  .btn {
+    width: 100%; padding: 12px 20px;
+    background: linear-gradient(135deg, var(--accent1), #5a3fd4);
+    border: none; border-radius: 10px;
+    color: white; font-weight: 600; font-size: 14px;
+    cursor: pointer; transition: all .2s;
+    position: relative; overflow: hidden;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,92,252,0.4); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ── Jobs panel ───────────────────────────────────────── */
+  .jobs-panel { display: flex; flex-direction: column; gap: 12px; }
+  .job-item {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    transition: all .2s; cursor: pointer;
+  }
+  .job-item:hover { border-color: rgba(124,92,252,0.3); }
+  .job-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .job-id { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent2); }
+  .badge {
+    font-size: 10px; font-weight: 600; padding: 3px 8px;
+    border-radius: 20px; text-transform: uppercase;
+  }
+  .badge-running  { background: rgba(0,229,255,0.15); color: var(--accent2); }
+  .badge-done     { background: rgba(0,214,143,0.15); color: var(--success); }
+  .badge-queued   { background: rgba(255,107,53,0.15); color: var(--warn); }
+  .badge-failed   { background: rgba(255,69,96,0.15); color: var(--danger); }
+  .badge-packaging { background: rgba(124,92,252,0.15); color: var(--accent1); }
+  .badge-building  { background: rgba(57,255,20,0.15); color: var(--accent3); }
+
+  .job-desc {
+    font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .progress-bar {
+    height: 3px; background: var(--bg);
+    border-radius: 2px; margin-top: 8px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    border-radius: 2px;
+    transition: width .4s ease;
+  }
+
+  /* ── Dataset catalog ──────────────────────────────────── */
+  .datasets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+  .dataset-card {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+    transition: all .2s;
+  }
+  .dataset-card:hover { border-color: rgba(0,229,255,0.3); transform: translateY(-2px); }
+  .dataset-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .dataset-desc { font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+  .dataset-meta {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;
+  }
+  .meta-item { text-align: center; }
+  .meta-val { font-size: 18px; font-weight: 700; color: var(--accent2); }
+  .meta-key { font-size: 10px; color: var(--muted); }
+  .download-btn {
+    width: 100%; padding: 8px;
+    background: transparent; border: 1px solid var(--accent2);
+    border-radius: 8px; color: var(--accent2);
+    font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all .2s;
+  }
+  .download-btn:hover { background: rgba(0,229,255,0.1); }
+
+  .anomaly-bar {
+    height: 6px; border-radius: 3px; overflow: hidden;
+    background: var(--bg); margin: 8px 0;
+    position: relative;
+  }
+  .anomaly-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--success), var(--warn));
+  }
+
+  /* ── Log console ──────────────────────────────────────── */
+  .log-console {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: #88ff88;
+    height: 180px; overflow-y: auto;
+    margin-top: 16px;
+  }
+  .log-line { margin-bottom: 4px; opacity: 0; animation: fadeIn .3s forwards; }
+  .log-ts { color: var(--muted); margin-right: 8px; }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  /* ── Empty states ─────────────────────────────────────── */
+  .empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--muted); font-size: 13px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* ── Scenario chips ──────────────────────────────────── */
+  .scenario-breakdown {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+  }
+  .sc-chip {
+    font-size: 10px; padding: 2px 8px; border-radius: 20px;
+    background: rgba(124,92,252,0.1); color: var(--accent1);
+    border: 1px solid rgba(124,92,252,0.2);
+  }
+
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">A7</div>
+    <h1>AI7 <span>Physical Synthetic Data Engine</span></h1>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span style="font-size:12px;color:var(--muted)" id="api-status">Connecting...</span>
+    <div class="status-dot" id="status-dot" style="background:var(--muted);box-shadow:none"></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Stats bar -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value" id="stat-jobs">0</div>
+      <div class="stat-label">Total Jobs Run</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-rows">0</div>
+      <div class="stat-label">Data Rows Generated</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-anomaly">0%</div>
+      <div class="stat-label">Avg Anomaly Rate</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-datasets">0</div>
+      <div class="stat-label">Datasets Ready</div>
+    </div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="main-grid">
+
+    <!-- Launch panel -->
+    <div class="card">
+      <div class="card-title">Launch Simulation Job</div>
+
+      <div class="form-group">
+        <label>Environment Description</label>
+        <textarea id="desc-input" placeholder="e.g. Large warehouse with 4 robots, narrow aisles, heavy packages under chaotic conditions"></textarea>
+      </div>
+
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Quick templates:</div>
+      <div class="quick-chips">
+        <div class="chip" onclick="setDesc('Large warehouse with 3 robots doing pick-and-place, high fault rate')">🏭 Warehouse Heavy</div>
+        <div class="chip" onclick="setDesc('Robot arm manipulation with fragile irregular shaped objects')">🦾 Arm Manipulation</div>
+        <div class="chip" onclick="setDesc('Chaotic warehouse with adversarial layout and sensor failures')">⚡ Stress Test</div>
+        <div class="chip" onclick="setDesc('Small warehouse with 2 robots, mislabeled items, low battery scenarios')">🔋 Edge Cases</div>
+        <div class="chip" onclick="setDesc('Warehouse fleet with 5 robots and extreme multi-fault storm')">🌪 Fault Storm</div>
+      </div>
+
+      <div class="form-group">
+        <label>Number of Scenarios</label>
+        <input type="number" id="scenarios-input" value="16" min="1" max="200" />
+      </div>
+
+      <button class="btn" id="launch-btn" onclick="launchJob()">
+        ▶ &nbsp; Generate Synthetic Data
+      </button>
+
+      <div class="log-console" id="log-console">
+        <div class="log-line"><span class="log-ts">--:--:--</span> AI7 Data Engine ready. Launch a job to begin.</div>
+      </div>
+    </div>
+
+    <!-- Jobs panel -->
+    <div class="card">
+      <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Active & Recent Jobs</span>
+        <span style="font-size:11px;color:var(--muted);cursor:pointer" onclick="refreshJobs()">↻ Refresh</span>
+      </div>
+      <div class="jobs-panel" id="jobs-panel">
+        <div class="empty"><div class="empty-icon">⚙️</div>No jobs yet. Launch one to start generating data.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Dataset catalog -->
+  <div class="card">
+    <div class="card-title" id="datasets-header" style="display:flex;justify-content:space-between;align-items:center">
+      <span>Dataset Catalog</span>
+      <span style="font-size:11px;color:var(--muted);cursor:pointer" onclick="loadDatasets()">↻ Refresh</span>
+    </div>
+    <div class="datasets-grid" id="datasets-grid">
+      <div class="empty" style="grid-column:1/-1">
+        <div class="empty-icon">📦</div>No datasets yet. Completed jobs will appear here.
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+let pollIntervals = {};
+
+// ── Utility ───────────────────────────────────────────────────────────────
+function setDesc(text) {
+  document.getElementById('desc-input').value = text;
+}
+
+function log(msg, color='#88ff88') {
+  const now = new Date().toTimeString().slice(0,8);
+  const div  = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML  = `<span class="log-ts">${now}</span><span style="color:${color}">${msg}</span>`;
+  const con = document.getElementById('log-console');
+  con.appendChild(div);
+  con.scrollTop = con.scrollHeight;
+}
+
+function formatNum(n) {
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return String(n);
+}
+
+// ── Health check ──────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API}/health`);
+    if (r.ok) {
+      document.getElementById('api-status').textContent = 'Engine Online';
+      const dot = document.getElementById('status-dot');
+      dot.style.background = 'var(--accent3)';
+      dot.style.boxShadow  = '0 0 8px var(--accent3)';
+      loadDatasets();
+      refreshJobs();
+    }
+  } catch { document.getElementById('api-status').textContent = 'Engine Offline — start API server'; }
+}
+
+// ── Launch ────────────────────────────────────────────────────────────────
+async function launchJob() {
+  const desc      = document.getElementById('desc-input').value.trim();
+  const scenarios = parseInt(document.getElementById('scenarios-input').value) || 16;
+  if (!desc) { log('⚠ Enter a description first.', 'var(--warn)'); return; }
+
+  document.getElementById('launch-btn').disabled = true;
+  log(`▶ Launching: "${desc.slice(0,60)}..." (${scenarios} scenarios)`);
+
+  try {
+    const resp = await fetch(`${API}/simulate`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ description: desc, scenarios })
+    });
+    const data = await resp.json();
+    log(`✓ Job ${data.job_id} queued`, 'var(--accent2)');
+    startPolling(data.job_id);
+    refreshJobs();
+  } catch(e) {
+    log(`✗ Failed: ${e.message}`, 'var(--danger)');
+  } finally {
+    document.getElementById('launch-btn').disabled = false;
+  }
+}
+
+// ── Polling ───────────────────────────────────────────────────────────────
+function startPolling(jobId) {
+  if (pollIntervals[jobId]) return;
+  pollIntervals[jobId] = setInterval(() => pollJob(jobId), 2000);
+}
+
+async function pollJob(jobId) {
+  try {
+    const r   = await fetch(`${API}/jobs/${jobId}`);
+    const job = await r.json();
+    updateJobCard(job);
+    if (['done','failed'].includes(job.status)) {
+      clearInterval(pollIntervals[jobId]);
+      delete pollIntervals[jobId];
+      if (job.status === 'done') {
+        log(`✓ Job ${jobId} done — ${job.catalog?.n_rows?.toLocaleString()} rows generated`, 'var(--success)');
+        updateStats(job.catalog);
+        loadDatasets();
+      } else {
+        log(`✗ Job ${jobId} failed: ${job.error}`, 'var(--danger)');
+      }
+    }
+  } catch {}
+}
+
+// ── Job cards ─────────────────────────────────────────────────────────────
+function updateJobCard(job) {
+  const panel = document.getElementById('jobs-panel');
+  let card    = document.getElementById(`job-${job.job_id}`);
+  if (!card) {
+    // Remove empty state
+    const empty = panel.querySelector('.empty');
+    if (empty) empty.remove();
+    card = document.createElement('div');
+    card.className = 'job-item';
+    card.id = `job-${job.job_id}`;
+    panel.prepend(card);
+  }
+  const done  = job.scenarios_done || 0;
+  const total = job.n_scenarios    || 1;
+  const pct   = Math.round(done / total * 100);
+  const statusBadge = `<span class="badge badge-${job.status}">${job.status}</span>`;
+  card.innerHTML = `
+    <div class="job-header">
+      <span class="job-id">${job.job_id}</span>
+      ${statusBadge}
+    </div>
+    <div class="job-desc">${job.description || ''}</div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px">
+      <span>${done}/${total} scenarios</span>
+      <span>${job.sim_type || '...'}</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+  `;
+}
+
+async function refreshJobs() {
+  try {
+    const r    = await fetch(`${API}/jobs`);
+    const data = await r.json();
+    data.jobs.forEach(j => {
+      updateJobCard(j);
+      if (!['done','failed'].includes(j.status)) startPolling(j.job_id);
+    });
+    // Update stats from all done jobs
+    const doneJobs = data.jobs.filter(j => j.status === 'done' && j.catalog);
+    if (doneJobs.length) {
+      const totalRows    = doneJobs.reduce((s,j) => s + (j.catalog?.n_rows||0), 0);
+      const avgAnomaly   = doneJobs.reduce((s,j) => s + (j.catalog?.anomaly_rate_pct||0), 0) / doneJobs.length;
+      document.getElementById('stat-jobs').textContent     = data.jobs.length;
+      document.getElementById('stat-rows').textContent     = formatNum(totalRows);
+      document.getElementById('stat-anomaly').textContent  = avgAnomaly.toFixed(1)+'%';
+    } else {
+      document.getElementById('stat-jobs').textContent = data.jobs.length;
+    }
+  } catch {}
+}
+
+// ── Dataset catalog ───────────────────────────────────────────────────────
+async function loadDatasets() {
+  try {
+    const r    = await fetch(`${API}/datasets`);
+    const data = await r.json();
+    const grid = document.getElementById('datasets-grid');
+
+    document.getElementById('stat-datasets').textContent = data.count;
+
+    if (!data.datasets.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+        <div class="empty-icon">📦</div>No datasets yet. Completed jobs will appear here.
+      </div>`;
+      return;
+    }
+
+    const totalRows = data.datasets.reduce((s,d) => s + (d.n_rows||0), 0);
+    document.getElementById('stat-rows').textContent = formatNum(totalRows);
+
+    grid.innerHTML = data.datasets.map(d => {
+      const scenarios = (d.stress_scenarios||[]).map(s =>
+        `<span class="sc-chip">${s}</span>`).join('');
+      const anomPct = d.anomaly_rate_pct || 0;
+      return `
+      <div class="dataset-card">
+        <h3>${d.sim_type || 'Dataset'} — ${d.job_id}</h3>
+        <div class="dataset-desc">${(d.description||'').slice(0,90)}</div>
+        <div class="dataset-meta">
+          <div class="meta-item">
+            <div class="meta-val">${formatNum(d.n_rows||0)}</div>
+            <div class="meta-key">Rows</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-val">${d.n_episodes||0}</div>
+            <div class="meta-key">Episodes</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-val">${anomPct}%</div>
+            <div class="meta-key">Anomaly Rate</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-val">${d.success_rate_pct||0}%</div>
+            <div class="meta-key">Task Success</div>
+          </div>
+        </div>
+        <div class="anomaly-bar">
+          <div class="anomaly-fill" style="width:${Math.min(100,anomPct*2)}%"></div>
+        </div>
+        <div class="scenario-breakdown">${scenarios}</div>
+        <button class="download-btn" style="margin-top:12px"
+          onclick="downloadDataset('${d.job_id}')">
+          ↓ &nbsp; Download Parquet Dataset
+        </button>
+      </div>`;
+    }).join('');
+  } catch {}
+}
+
+function updateStats(catalog) {
+  if (!catalog) return;
+  document.getElementById('stat-rows').textContent    = formatNum(catalog.n_rows||0);
+  document.getElementById('stat-anomaly').textContent = (catalog.anomaly_rate_pct||0)+'%';
+}
+
+function downloadDataset(jobId) {
+  window.open(`${API}/datasets/${jobId}/download`, '_blank');
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────
+checkHealth();
+setInterval(checkHealth, 30000);
+</script>
+</body>
+</html>
